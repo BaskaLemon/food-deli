@@ -4,18 +4,19 @@ import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
   try {
-    const { email, password } = await req.json();
+    const body = await req.json().catch(() => null);
+    const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body?.password === "string" ? body.password : "";
 
-    const user = await prisma.users.findUnique({ where: { email } });
+    const user = email ? await prisma.users.findFirst({ where: { email: { equals: email, mode: "insensitive" } } }) : null;
+    const valid = user ? await comparePassword(password, user.password) : false;
 
-    if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
-    }
-
-    const valid = await comparePassword(password, user.password);
-
-    if (!valid) {
-      return NextResponse.json({ error: "Invalid password" }, { status: 401 });
+    // Same message for unknown email and wrong password, so the form can't be used to find accounts.
+    if (!user || !valid) {
+      return NextResponse.json(
+        { error: "Invalid email or password" },
+        { status: 401 },
+      );
     }
 
     const token = signToken({ id: user.id, role: user.role ?? "USER" });

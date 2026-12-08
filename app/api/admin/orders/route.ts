@@ -1,22 +1,17 @@
 import { prisma } from "@/lib/prisma";
-import { verifyToken } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
 
 export async function GET(req: Request) {
+  const auth = requireAdmin(req);
+  if (auth.error) return auth.error;
+
   try {
-    const token = req.headers.get("Authorization")?.replace("Bearer ", "");
-
-    if (!token) {
-      return Response.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const payload = verifyToken(token);
-    if (!payload || payload.role !== "ADMIN") {
-      return Response.json({ error: "Forbidden" }, { status: 403 });
-    }
-
     const { searchParams } = new URL(req.url);
-    const page = Number(searchParams.get("page") ?? 1);
-    const limit = Number(searchParams.get("limit") ?? 10);
+    const page = Math.max(1, Number(searchParams.get("page") ?? 1) || 1);
+    const limit = Math.min(
+      100,
+      Math.max(1, Number(searchParams.get("limit") ?? 10) || 10),
+    );
     const from = searchParams.get("from");
     const to = searchParams.get("to");
 
@@ -38,7 +33,8 @@ export async function GET(req: Request) {
         orderBy: { created_at: "desc" },
         include: {
           food_order_items: { include: { dishes: true } },
-          users: true,
+          // Never send password hashes to the browser, even to admins.
+          users: { select: { id: true, email: true, phone: true, address: true } },
         },
       }),
       prisma.food_orders.count({ where }),

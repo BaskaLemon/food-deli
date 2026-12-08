@@ -85,6 +85,7 @@ export default function DishSection({
                   className="w-full h-87.5 object-cover group-hover:scale-105 transition-transform duration-300"
                 />
                 <button
+                  aria-label={`Add ${dish.name} to cart`}
                   onClick={(e) => {
                     e.stopPropagation();
                     addToCart({

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth";
 import { nanoid } from "nanoid";
 
 export async function GET(req: Request) {
@@ -19,6 +20,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const auth = requireAdmin(req);
+  if (auth.error) return auth.error;
+
   try {
     const { name, description, price, category_id, image_url } =
       await req.json();
@@ -42,6 +46,9 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const auth = requireAdmin(req);
+  if (auth.error) return auth.error;
+
   try {
     const { id } = await req.json();
 
