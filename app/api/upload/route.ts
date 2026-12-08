@@ -1,7 +1,11 @@
 import { put } from "@vercel/blob";
+import { requireAdmin } from "@/lib/auth";
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
+  const auth = requireAdmin(req);
+  if (auth.error) return auth.error;
+
   try {
     const formData = await req.formData();
     const file = formData.get("file") as File;

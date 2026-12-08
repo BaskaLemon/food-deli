@@ -13,7 +13,7 @@ export function proxy(req: NextRequest) {
     if (payload.role !== "ADMIN") {
       return NextResponse.redirect(new URL("/", req.url));
     }
-  } catch (e) {
+  } catch {
     return NextResponse.redirect(new URL("/sign-in", req.url));
   }
 
@@ -21,5 +21,5 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/admin/:path*", "/food-menu/:path*"],
 };

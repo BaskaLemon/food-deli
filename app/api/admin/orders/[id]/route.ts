@@ -1,27 +1,30 @@
 import { prisma } from "@/lib/prisma";
-import { verifyToken } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
+import { ORDER_STATUSES } from "@/lib/orders";
 
 export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const auth = requireAdmin(req);
+  if (auth.error) return auth.error;
+
   try {
     const { id } = await params;
+    const body = await req.json().catch(() => null);
+    const status = body?.status;
 
-    const token = req.headers.get("Authorization")?.replace("Bearer ", "");
-
-    if (!token) {
-      return Response.json({ error: "Unauthorized" }, { status: 401 });
+    if (!ORDER_STATUSES.includes(status)) {
+      return Response.json(
+        { error: `Status must be one of ${ORDER_STATUSES.join(", ")}` },
+        { status: 400 },
+      );
     }
 
-    const payload = verifyToken(token);
-    if (!payload || payload.role !== "ADMIN") {
-      return Response.json({ error: "Forbidden" }, { status: 403 });
+    const existing = await prisma.food_orders.findUnique({ where: { id } });
+    if (!existing) {
+      return Response.json({ error: "Order not found" }, { status: 404 });
     }
-
-    const { status } = await req.json();
-
-    console.log("Updating order:", id, "to status:", status);
 
     const order = await prisma.food_orders.update({
       where: { id },
@@ -30,13 +33,7 @@ export async function PATCH(
 
     return Response.json(order);
   } catch (error) {
-    console.error("PATCH order error:", error);
-    return Response.json(
-      {
-        error:
-          error instanceof Error ? error.message : "Failed to update order",
-      },
-      { status: 500 },
-    );
+    console.error(error);
+    return Response.json({ error: "Failed to update order" }, { status: 500 });
   }
 }

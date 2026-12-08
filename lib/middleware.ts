@@ -1,12 +1,3 @@
-import { verifyToken } from "./auth";
+import { getAuthUser } from "./auth";
 
-export const getUser = (req: Request) => {
-  const auth = req.headers.get("authorization");
-  if (!auth) return null;
-  const token = auth.replace("Bearer ", "");
-  try {
-    return verifyToken(token);
-  } catch {
-    return null;
-  }
-};
+export const getUser = (req: Request) => getAuthUser(req);

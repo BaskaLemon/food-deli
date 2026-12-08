@@ -108,6 +108,7 @@ export default function CartSidebar() {
   return (
     <>
       <button
+        aria-label="Open cart"
         onClick={() => {
           setOpen(true);
           setSuccess(false);
